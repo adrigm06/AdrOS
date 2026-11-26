@@ -1,0 +1,63 @@
+---
+id: "webagent-cli"
+title: "WebAgent CLI"
+subtitle: "Experimental AI Agent Harness"
+zone: "ai-tools"
+status: "completed"
+date: "2026-11"
+color: "#a78bfa"
+hasImages: true
+githubUrl: ""
+demoUrl: ""
+linkedinUrl: ""
+stack:
+  - "Python"
+  - "Playwright"
+  - "Pydantic"
+  - "JSON"
+  - "Chromium"
+  - "Rich"
+  - "Prompt Engineering"
+  - "Tool Calling"
+  - "Agentic Workflows"
+  - "Browser Automation"
+description:
+  es: "Prueba de concepto en Python que conecta la interfaz web de un modelo de lenguaje con un entorno de desarrollo local, sin usar una API de inferencia ni modelos intermediarios."
+  en: "A Python proof of concept that connects a language model's web interface to a local development workspace without an inference API or intermediary models."
+---
+
+<Content lang="es">
+
+WebAgent CLI explora qué hace falta para convertir una conversación con un modelo de lenguaje en un agente capaz de trabajar en un proyecto local. Desarrollé el sistema desde cero, sin frameworks de orquestación como LangChain o LangGraph.
+
+#### Del navegador al entorno local
+
+- **Navegador:** Playwright automatiza Chromium y conserva la sesión entre ejecuciones.
+- **Protocolo:** un formato JSON propio, validado con Pydantic, representa las llamadas a herramientas y sus resultados sin depender del soporte nativo del proveedor.
+- **Bucle agéntico:** el sistema ejecuta las operaciones autorizadas y devuelve los resultados al modelo para que decida el siguiente paso.
+- **Entorno de trabajo:** las herramientas permiten leer, crear, modificar y buscar archivos dentro de un espacio de trabajo aislado, con controles de permisos.
+- **Terminal:** una interfaz interactiva con Rich muestra las respuestas y permite seguir las operaciones conforme se ejecutan.
+
+La arquitectura separa la integración web del protocolo, las herramientas y la terminal. Las capturas muestran el bucle al crear una aplicación de mascota virtual y el resultado abierto en el navegador.
+
+**Alcance:** la integración web es experimental. No se distribuirá ni se destinará a uso comercial debido a las restricciones de uso del proveedor.
+
+</Content>
+
+<Content lang="en">
+
+WebAgent CLI explores what it takes to turn a conversation with a language model into an agent that can work on a local project. I built the harness from scratch, without orchestration frameworks such as LangChain or LangGraph.
+
+#### From the browser to the local workspace
+
+- **Browser:** Playwright automates Chromium and persists the session between runs.
+- **Protocol:** a custom JSON format, validated with Pydantic, represents tool calls and results without relying on native provider support.
+- **Agent loop:** the harness runs authorized operations and feeds their results back to the model so it can decide what to do next.
+- **Workspace:** local tools can read, create, edit, and search files within an isolated workspace, subject to permission checks.
+- **Terminal:** an interactive Rich interface renders responses and shows operations as they run.
+
+The architecture separates the web integration from the protocol, tools, and terminal. The screenshots show the loop creating a virtual pet app and the result running in the browser.
+
+**Scope:** the web integration is experimental. It will not be distributed or used commercially due to the provider's usage restrictions.
+
+</Content>
