@@ -1,0 +1,150 @@
+---
+id: "kerf"
+title: "Kerf"
+subtitle: "Windows Disk Space Explorer"
+zone: "desktop"
+status: "active"
+date: "2026-12"
+color: "#4ade80"
+hasImages: true
+githubUrl: "https://github.com/adrigm06/Kerf"
+demoUrl: ""
+linkedinUrl: ""
+stack:
+  - "Rust"
+  - "Tauri 2"
+  - "TypeScript"
+  - "Vite"
+  - "Canvas 2D"
+  - "Win32 API"
+  - "Zstd"
+  - "Windows 10/11"
+description:
+  es: "Explorador de espacio en disco para Windows escrito en Rust y Tauri 2. Convierte cualquier unidad en un mapa por categorías, agrupa bibliotecas de juegos y proyectos en una sola pieza, y calcula los gigas que recuperas antes de borrar."
+  en: "A Windows disk space explorer built with Rust and Tauri 2. It turns any drive into a category map, folds game libraries and projects into single elements, and shows the space you will reclaim before you delete anything."
+files:
+  - label: "Overview deck (ES) · PDF"
+    url: "/projects/kerf/files/kerf-overview-es.pdf"
+    kind: "pdf"
+    size: "2.6 MB"
+  - label: "Kerf v2.0.0 · Windows 10/11 x64"
+    url: "https://github.com/adrigm06/Kerf/releases/tag/v2.0.0"
+    kind: "release"
+    size: "8.85 MB"
+---
+
+<Content lang="es">
+
+Kerf es un explorador de espacio en disco para Windows: un ejecutable portátil de menos de 9 MB, sin instalador, sin cuenta y sin telemetría. Analiza una unidad o una carpeta y devuelve un mapa de bloques proporcionales donde el tamaño es el peso real y el color es el tipo de contenido.
+
+La pregunta que intenta responder no es solo qué ocupa mucho, sino qué es esto, puedo borrarlo y cuánto recupero si lo hago.
+
+### El problema
+
+Los analizadores de disco habituales responden a una pregunta que no es la que uno tiene. Saber que una carpeta pesa 90 GB no dice si es una biblioteca de Steam con 27 juegos o una mina de archivos temporales. Para decidir hace falta contexto: qué es, de quién es y qué se rompe si desaparece.
+
+### Qué aporta
+
+- **Mapa por categorías.** Vídeo, imágenes, desarrollo, datos de aplicaciones, modelos de IA, juegos y programas, cada byte con su color y los elementos más grandes dentro de cada bloque.
+- **Grupos inteligentes.** Steam, Epic, GOG, EA, Ubisoft, Xbox y Battle.net dejan de ser decenas de miles de archivos sueltos y pasan a ser juegos con su nombre real, leído de los manifiestos. Lo mismo con proyectos Rust, Node, Unity, Unreal, Gradle, Maven, Python y Go.
+- **Limpieza con la cifra delante.** La selección múltiple suma en vivo el espacio que se liberaría, deduplicando solapamientos. Nada se borra solo.
+- **Salud del disco.** Estado SMART real de NVMe y SATA: temperatura, vida restante, horas de encendido y errores de medio, con estados "desconocido" explícitos en lugar de ceros inventados.
+- **Aplicaciones instaladas.** Entradas del registro de desinstalación cruzadas con el escaneo, con su tamaño real en disco.
+- **Reapertura instantánea.** Cada escaneo se guarda como snapshot comprimido y el último se restaura al arrancar sin volver a tocar el disco.
+
+### Decisiones técnicas
+
+- **Rust en el núcleo, Tauri 2 en el shell.** Sin Electron. El binario final ocupa 8,85 MB y reutiliza el runtime WebView2 que Windows ya trae.
+- **Frontend propio.** TypeScript y Canvas escritos a mano, sin framework de UI. El treemap se dibuja en canvas con un tope de 12.000 bloques para que el IPC con el backend siga siendo compacto.
+- **Una arena con identificadores estables.** Todos los nodos viven en un `Vec` con ids `u32`, así que la selección sobrevive a un refresco y un borrado no reindexa el árbol.
+- **Escaneo nativo.** `FindFirstFileExW` evita una llamada de metadatos por archivo, los workers corren en paralelo a prioridad por debajo de normal y el escaneo se puede cancelar en cualquier momento.
+- **Snapshots en bincode y zstd.** Un árbol de 110.000 archivos cabe en 1,98 MB.
+- **CLI sin interfaz.** El mismo núcleo expone un comando headless que emite JSON o un SVG autocontenido del mapa.
+
+### Borrar sin sustos
+
+- Todo va a la Papelera por defecto y se puede restaurar.
+- El borrado permanente es opcional, exige escribir `DELETE` y está bloqueado para rutas protegidas y para la raíz del escaneo.
+- El modo simulación calcula el lote sin tocar el disco y cada intento queda en un log append-only.
+- Los puntos de reanálisis y las uniones se omiten, así que un escaneo no puede escapar de la carpeta elegida.
+
+### Rendimiento medido
+
+| Escenario | Resultado |
+| --- | --- |
+| Windows System32 | 19.341 archivos y 8,78 GB en 70 ms |
+| Biblioteca Steam real | 110.052 archivos y 675 GB en 273 ms, 27 juegos detectados |
+| Snapshot | 110.000 archivos y 675 GB a 1,98 MB, restaurado sin reescanear |
+| Ejecutable | 8,85 MB más el runtime WebView2 del sistema |
+
+### Verificación
+
+La versión 2.0.0 se apoya en 144 tests (100 del núcleo y 44 del backend), `cargo fmt` y `clippy` limpios, y una ejecución end-to-end del binario release conducida por WebView2 DevTools: escaneo real, grupo personalizado, selección múltiple, borrado a la Papelera y borrado permanente con confirmación. Las cifras de rendimiento salen de carpetas reales, no de datos de demostración.
+
+### Alcance y limitaciones
+
+- Solo Windows 10/11 x64. No hay versión para macOS ni Linux.
+- El ejecutable no está firmado, así que SmartScreen puede avisar la primera vez.
+- El escaneo por MFT y el buscador de duplicados están en el roadmap, no implementados.
+- Los tamaños son lógicos por defecto; los asignados y comprimidos son un ajuste del escaneo.
+- El asistente de IA es opcional, viene apagado y solo ve nombres y tamaños.
+
+</Content>
+
+<Content lang="en">
+
+Kerf is a disk space explorer for Windows: a portable executable under 9 MB, with no installer, no account and no telemetry. It scans a drive or a folder and returns a map of proportional blocks where size is the real weight and colour is the kind of content.
+
+The question it tries to answer is not just what is big, but what is this, can I delete it, and how much do I get back.
+
+### The problem
+
+Most disk analyzers answer a question you did not ask. Knowing that a folder weighs 90 GB does not tell you whether it is a Steam library with 27 games or a pile of temporary files. Deciding needs context: what it is, who owns it, and what breaks if it disappears.
+
+### What it brings
+
+- **Category map.** Video, images, development, app data, AI models, games and applications, every byte coloured by type, with the largest items inside each block.
+- **Smart groups.** Steam, Epic, GOG, EA, Ubisoft, Xbox and Battle.net stop being tens of thousands of loose files and become games with their real names, read from the manifests. Same for Rust, Node, Unity, Unreal, Gradle, Maven, Python and Go projects.
+- **Cleanup with the number first.** Multi-select adds up the space you would free in real time, deduplicating overlaps. Nothing is deleted on its own.
+- **Disk health.** Real SMART status for NVMe and SATA: temperature, life remaining, power-on hours and media errors, with explicit "unknown" states instead of invented zeros.
+- **Installed applications.** Uninstall-registry entries matched against the scan, with their real footprint on disk.
+- **Instant reopen.** Every scan is saved as a compressed snapshot and the last one is restored on startup without touching the disk again.
+
+### Technical decisions
+
+- **Rust for the core, Tauri 2 for the shell.** No Electron. The final binary is 8.85 MB and reuses the WebView2 runtime Windows already ships.
+- **A hand-written frontend.** TypeScript and Canvas, no UI framework. The treemap is drawn on canvas with a 12,000-tile cap so the IPC payload to the backend stays compact.
+- **One arena with stable ids.** Every node lives in a `Vec` with `u32` ids, so a selection survives a refresh and a deletion never reindexes the tree.
+- **Native scanning.** `FindFirstFileExW` avoids a metadata call per file, workers run in parallel at below-normal priority, and a scan can be cancelled at any point.
+- **Snapshots in bincode and zstd.** A tree of 110,000 files fits in 1.98 MB.
+- **A headless CLI.** The same core exposes a command that emits JSON or a self-contained SVG of the map.
+
+### Deleting without fear
+
+- Everything goes to the Recycle Bin by default and can be restored.
+- Permanent delete is opt-in, requires typing `DELETE`, and is blocked for protected paths and for the scan root.
+- Dry-run mode simulates the batch without touching the disk, and every attempt is appended to a log.
+- Reparse points and junctions are skipped, so a scan cannot escape the folder you selected.
+
+### Measured performance
+
+| Scenario | Result |
+| --- | --- |
+| Windows System32 | 19,341 files and 8.78 GB in 70 ms |
+| Real Steam library | 110,052 files and 675 GB in 273 ms, 27 games detected |
+| Snapshot | 110,000 files and 675 GB into 1.98 MB, restored without rescanning |
+| Executable | 8.85 MB plus the system WebView2 runtime |
+
+### Verification
+
+Version 2.0.0 rests on 144 tests (100 core and 44 backend), clean `cargo fmt` and `clippy`, and an end-to-end run of the release binary driven through WebView2 DevTools: real scan, custom group, multi-select, Recycle Bin delete and permanent delete with confirmation. The performance figures come from real folders, not demo data.
+
+### Scope and limitations
+
+- Windows 10/11 x64 only. There is no macOS or Linux build.
+- The executable is not code-signed, so SmartScreen may warn on first run.
+- The MFT scanner and the duplicate finder are on the roadmap, not implemented.
+- Sizes are logical by default; allocated and compressed sizes are a scan setting.
+- The AI assistant is optional, off by default, and only sees names and sizes.
+
+</Content>
