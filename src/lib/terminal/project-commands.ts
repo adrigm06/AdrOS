@@ -6,7 +6,7 @@ export const COMMANDS = ['help', 'ls', 'cd', 'pwd', 'cat', 'open', 'clear', 'his
 export const USAGE: Record<string, string> = {
   help: 'help [command]', ls: 'ls [path]', cd: 'cd [path]', pwd: 'pwd', cat: 'cat <path>',
   open: 'open <project-id | "project title" | path> [--demo | --github]', clear: 'clear', history: 'history', whoami: 'whoami', cv: 'cv', contact: 'contact',
-  repo: 'repo [project-id]', projects: 'projects [query] [--stack <value>] [--zone android|fullstack|ai-tools]', tour: 'tour [next|back|exit]', hire: 'hire',
+  repo: 'repo [project-id]', projects: 'projects [query] [--stack <value>] [--zone android|fullstack|ai-tools|desktop]', tour: 'tour [next|back|exit]', hire: 'hire',
 };
 export function findProject(context: TerminalContext, value: string | undefined, cwd: string): TerminalProject {
   const id = value ?? cwd.split('/')[2];
@@ -24,7 +24,7 @@ export function filterProjects(args: string[], context: TerminalContext): Comman
       if (argument === '--stack') stack = value.toLowerCase(); else zone = value.toLowerCase();
     } else if (argument.startsWith('-')) throw new TerminalError('flag', argument); else query.push(argument);
   }
-  if (zone && !['android', 'fullstack', 'ai-tools'].includes(zone)) throw new TerminalError('flag', '--zone android|fullstack|ai-tools');
+  if (zone && !['android', 'fullstack', 'ai-tools', 'desktop'].includes(zone)) throw new TerminalError('flag', '--zone android|fullstack|ai-tools|desktop');
   const search = query.join(' ').toLowerCase();
   const matches = context.projects.filter(project =>
     `${project.id} ${project.title} ${project.description[context.lang]} ${project.stack.join(' ')}`.toLowerCase().includes(search) &&

@@ -5,9 +5,10 @@ import type { Lang } from '@/hooks/useLanguage';
 import ProjectReadme from './ProjectReadme';
 import ProjectGallery from './ProjectGallery';
 import ProjectStack from './ProjectStack';
+import ProjectFiles from './ProjectFiles';
 import ProjectLinks from './ProjectLinks';
 
-type Tab = 'readme' | 'screenshots' | 'stack' | 'links';
+type Tab = 'readme' | 'screenshots' | 'stack' | 'files' | 'links';
 
 interface ProjectWindowProps {
   project: CollectionEntry<'projects'>;
@@ -19,6 +20,7 @@ export default function ProjectWindow({ project, lang }: ProjectWindowProps) {
   const p = project.data;
 
   const hasVideos = !!(p.videos && p.videos.length > 0);
+  const hasFiles = (p.files?.length ?? 0) > 0;
   const visibleTabs: { id: Tab; label: string; icon: string }[] = [
     {
       id: 'readme',
@@ -41,6 +43,15 @@ export default function ProjectWindow({ project, lang }: ProjectWindowProps) {
       label: lang === 'es' ? 'Tecnologías' : 'Stack',
       icon: 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4',
     },
+    ...(hasFiles
+      ? [
+          {
+            id: 'files' as Tab,
+            label: lang === 'es' ? 'Archivos' : 'Files',
+            icon: 'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3',
+          },
+        ]
+      : []),
     {
       id: 'links',
       label: lang === 'es' ? 'Enlaces' : 'Links',
@@ -139,6 +150,7 @@ export default function ProjectWindow({ project, lang }: ProjectWindowProps) {
               {activeTab === 'readme' && <ProjectReadme project={project} lang={lang} />}
               {activeTab === 'screenshots' && <ProjectGallery project={project} />}
               {activeTab === 'stack' && <ProjectStack project={project} />}
+              {activeTab === 'files' && <ProjectFiles project={project} />}
               {activeTab === 'links' && <ProjectLinks project={project} />}
             </motion.div>
           </AnimatePresence>

@@ -49,6 +49,14 @@ function getDeviconSlug(tech: string): string {
     'React Hook Form': '',
     'SEO Técnico': '',
     'i18n': '',
+    'Rust': 'rust',
+    'Tauri 2': 'tauri',
+    'Vite': 'vite',
+    'Canvas 2D': '',
+    'Win32 API': '',
+    'SMART / NVMe': '',
+    'Zstd': '',
+    'Windows 10/11': 'windows11',
   };
   return slugMap[tech] || tech.toLowerCase().replace(/[\s.]+/g, '');
 }

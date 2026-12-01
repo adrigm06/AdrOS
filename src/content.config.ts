@@ -6,7 +6,7 @@ const projectSchema = z.object({
   id: z.string(),
   title: z.string(),
   subtitle: z.string(),
-  zone: z.enum(['android', 'fullstack', 'ai-tools']),
+  zone: z.enum(['android', 'fullstack', 'ai-tools', 'desktop']),
   status: z.enum(['active', 'completed', 'archived']),
   date: z.string(),
   color: z.string(),
@@ -22,6 +22,12 @@ const projectSchema = z.object({
   videos: z.array(z.object({
     title: z.string(),
     url: z.string(),
+  })).optional(),
+  files: z.array(z.object({
+    label: z.string(),
+    url: z.string(),
+    kind: z.enum(['pdf', 'zip', 'release', 'other']).default('other'),
+    size: z.string().optional(),
   })).optional(),
 });
 

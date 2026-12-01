@@ -48,7 +48,7 @@ export function moveBrowser(history: BrowserHistory, direction: number): Browser
 interface BookmarkProject { data: { id: string; title: string; demoUrl: string; githubUrl: string } }
 const BOOKMARKS = [
   ['avisia', 'demoUrl'], ['keyout', 'demoUrl'], ['android-skill-pkg', 'githubUrl'],
-  ['betterprompt', 'githubUrl'], ['androbox', 'githubUrl'],
+  ['betterprompt', 'githubUrl'], ['androbox', 'githubUrl'], ['kerf', 'githubUrl'],
 ] as const;
 
 export function resolveBookmarks(projects: BookmarkProject[]) {

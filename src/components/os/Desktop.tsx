@@ -123,7 +123,7 @@ function calcInitialPositions(projects: ProjectEntry[]): Record<string, { x: num
     return positions;
   }
 
-  const zoneOrder = ['android', 'fullstack', 'ai-tools'];
+  const zoneOrder = ['android', 'fullstack', 'ai-tools', 'desktop'];
   const zones = zoneOrder.filter((z) => projects.some((p) => p.data.zone === z));
 
   zones.forEach((zone, col) => {
@@ -279,7 +279,7 @@ export default function Desktop({ projects }: DesktopProps) {
 
   // Orden estable por zona
   const sortedProjects = [...projects].sort((a, b) => {
-    const order = ['android', 'fullstack', 'ai-tools'];
+    const order = ['android', 'fullstack', 'ai-tools', 'desktop'];
     return order.indexOf(a.data.zone) - order.indexOf(b.data.zone);
   });
 
