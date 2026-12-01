@@ -19,6 +19,9 @@ export const ZONES = {
 
 export type ZoneId = keyof typeof ZONES;
 
+/** Orden de las columnas del escritorio y de los filtros. */
+export const ZONE_ORDER: ZoneId[] = ['android', 'fullstack', 'ai-tools', 'desktop'];
+
 /** Color de carpeta y acento por zona */
 export const ZONE_COLORS: Record<ZoneId, string> = {
   android: '#60a5fa',   // azul — mobile

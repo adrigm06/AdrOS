@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Lang } from '@/hooks/useLanguage';
+import { THEMES, type ThemeId } from '@/data/appearance';
 
 export interface WallpaperPreset {
   id: string;
@@ -88,9 +89,19 @@ interface WallpaperPickerProps {
   onSelect: (id: string) => void;
   onClose: () => void;
   lang?: Lang;
+  theme: ThemeId;
+  onThemeChange: (theme: ThemeId) => void;
 }
 
-export default function WallpaperPicker({ isOpen, currentId, onSelect, onClose, lang }: WallpaperPickerProps) {
+export default function WallpaperPicker({
+  isOpen,
+  currentId,
+  onSelect,
+  onClose,
+  lang,
+  theme,
+  onThemeChange,
+}: WallpaperPickerProps) {
   const browserLang = typeof navigator !== 'undefined' && navigator.language.startsWith('es') ? 'es' : 'en';
   const effectiveLang = lang || browserLang;
 
@@ -131,7 +142,7 @@ export default function WallpaperPicker({ isOpen, currentId, onSelect, onClose, 
                 <div className="flex items-center gap-2">
                   <img src="/icons/settings.webp" alt="Settings" className="w-5 h-5 object-contain" />
                   <h3 className="font-sans text-sm font-semibold tracking-tight" style={{ color: 'var(--os-text)' }}>
-                    {effectiveLang === 'es' ? 'Fondos de pantalla' : 'Wallpaper Settings'}
+                    {effectiveLang === 'es' ? 'Apariencia' : 'Appearance'}
                   </h3>
                 </div>
                 <button
@@ -144,6 +155,40 @@ export default function WallpaperPicker({ isOpen, currentId, onSelect, onClose, 
                     <path d="M1 1L9 9M9 1L1 9" />
                   </svg>
                 </button>
+              </div>
+
+              {/* Theme row */}
+              <div className="mb-3 pb-3 border-b border-white/10 flex-shrink-0">
+                <p
+                  className="font-sans text-[10px] font-semibold uppercase tracking-wider mb-2"
+                  style={{ color: 'var(--os-muted)' }}
+                >
+                  {effectiveLang === 'es' ? 'Tema' : 'Theme'}
+                </p>
+                <div className="flex gap-2">
+                  {THEMES.map((preset) => {
+                    const isActive = theme === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => onThemeChange(preset.id)}
+                        aria-pressed={isActive}
+                        className="flex-1 rounded-[var(--radius-md)] px-2.5 py-2 text-center transition-colors"
+                        style={{
+                          border: `1px solid ${isActive ? 'var(--os-blue)' : 'var(--os-border)'}`,
+                          backgroundColor: isActive ? 'var(--os-accent-dim)' : 'var(--os-surface-2)',
+                          color: isActive ? 'var(--os-text)' : 'var(--os-text-dim)',
+                          fontFamily: 'var(--font-sans)',
+                          fontSize: 11,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {effectiveLang === 'es' ? preset.nameEs : preset.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Wallpaper grid */}

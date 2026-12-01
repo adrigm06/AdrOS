@@ -1,12 +1,17 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { ProjectEntry } from './Desktop';
+import type { Lang } from '@/hooks/useLanguage';
 import ContextMenu from './ContextMenu';
 import type { ContextMenuItem } from './ContextMenu';
+import ProjectIcon from './ProjectIcon';
+import ProjectPeek, { type PeekAnchor } from './ProjectPeek';
 
 interface FolderIconProps {
   project: ProjectEntry;
   zoneColor: string;
+  zoneLabel: string;
+  lang: Lang;
   isOpen: boolean;
   onOpen: () => void;
   position?: { x: number; y: number };
@@ -18,6 +23,8 @@ interface FolderIconProps {
 export default function FolderIcon({
   project,
   zoneColor,
+  zoneLabel,
+  lang,
   isOpen,
   onOpen,
   position,
@@ -27,7 +34,9 @@ export default function FolderIcon({
 }: FolderIconProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [peekAnchor, setPeekAnchor] = useState<PeekAnchor | null>(null);
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const dragRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef({ x: 0, y: 0, posX: 0, posY: 0 });
   const hasMoved = useRef(false);
@@ -35,26 +44,39 @@ export default function FolderIcon({
   const lastClick = useRef(0);
   const clickTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const topTechs = project.data.stack.slice(0, 3);
+  const showPeek = useCallback(() => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setPeekAnchor({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+  }, []);
+
+  const hidePeek = useCallback(() => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    setIsHovered(false);
+    setPeekAnchor(null);
+  }, []);
 
   const handleMouseEnter = () => {
-    hoverTimer.current = setTimeout(() => setIsHovered(true), 250);
+    hoverTimer.current = setTimeout(() => {
+      setIsHovered(true);
+      showPeek();
+    }, 250);
   };
 
   const handleMouseLeave = () => {
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    setIsHovered(false);
+    hidePeek();
   };
 
   /* ── Drag (only reports to parent after actual movement) ── */
   const handleDragStart = useCallback((clientX: number, clientY: number) => {
     if (!position || !onDragEnd) return;
     if (typeof window !== 'undefined' && window.innerWidth < 768) return;
+    hidePeek();
     hasMoved.current = false;
     dragReported.current = false;
     dragStart.current = { x: clientX, y: clientY, posX: position.x, posY: position.y };
     setIsDragging(true);
-  }, [position, onDragEnd]);
+  }, [hidePeek, position, onDragEnd]);
 
   const handleDragMove = useCallback((clientX: number, clientY: number) => {
     if (!isDragging) return;
@@ -248,6 +270,7 @@ export default function FolderIcon({
       onMouseLeave={handleMouseLeave}
     >
       <button
+        ref={buttonRef}
         type="button"
         onClick={handleClick}
         onContextMenu={handleContextMenu}
@@ -272,24 +295,39 @@ export default function FolderIcon({
         tabIndex={0}
         aria-label={`Abrir proyecto ${project.data.title}`}
       >
-        {/* Authentic macOS Folder Asset */}
+        {/* Project icon */}
         <div className="relative w-14 h-14 flex items-center justify-center pointer-events-none">
-          <img
-            src="/icons/folder.webp"
-            alt={project.data.title}
-            className="w-14 h-14 object-contain"
-            style={{
-              filter: isOpen || isHovered
-                ? 'drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5))'
-                : 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35))',
-            }}
-          />
-
-          {/* Finder Category Tag (Apple-style colored dot in bottom right of folder) */}
           <div
-            className="absolute bottom-1 right-1.5 w-3 h-3 rounded-full border border-black/40 shadow-sm"
+            style={{
+              borderRadius: 12,
+              transform: isOpen || isHovered ? 'translateY(-1px)' : 'none',
+              transition: 'transform 0.18s var(--ease-out)',
+              filter: isOpen || isHovered
+                ? 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45))'
+                : 'drop-shadow(0 3px 8px rgba(0, 0, 0, 0.3))',
+            }}
+          >
+            <ProjectIcon project={project} size={56} />
+          </div>
+
+          {/* Featured star */}
+          {project.data.featured && (
+            <span
+              className="absolute -top-1.5 -right-1.5 flex items-center justify-center"
+              style={{ color: 'var(--os-featured)', filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.55))' }}
+              title={lang === 'es' ? 'Destacado' : 'Featured'}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.5l2.9 6.2 6.8.9-5 4.7 1.3 6.7L12 17.8 5.9 21l1.3-6.7-5-4.7 6.8-.9L12 2.5z" />
+              </svg>
+            </span>
+          )}
+
+          {/* Finder Category Tag (Apple-style colored dot) */}
+          <div
+            className="absolute -bottom-0.5 right-0 w-3 h-3 rounded-full border border-black/40 shadow-sm"
             style={{ backgroundColor: zoneColor }}
-            title={`Categoría: ${project.data.zone}`}
+            title={`${lang === 'es' ? 'Categoría' : 'Category'}: ${zoneLabel}`}
           />
         </div>
 
@@ -318,20 +356,14 @@ export default function FolderIcon({
         )}
       </button>
 
-      {/* Tooltip */}
-      <AnimatePresence>
-        {isHovered && !isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 4, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.95 }}
-            transition={{ duration: 0.12 }}
-            className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 font-sans text-[10px] pointer-events-none z-50 rounded-[4px] vibrancy-popover text-white/90"
-          >
-            {topTechs.join(' · ')}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Hover preview */}
+      <ProjectPeek
+        project={project}
+        zoneColor={zoneColor}
+        zoneLabel={zoneLabel}
+        lang={lang}
+        anchor={peekAnchor}
+      />
 
       {/* Context menu */}
       {ctxMenuPos && (

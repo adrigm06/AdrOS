@@ -5,7 +5,10 @@
 ## ✨ Features
 
 - **Boot animation** — Terminal-style startup sequence with progress bar and skip on click/space
-- **Desktop environment** — Zoned layout (Android, Full-Stack, AI Tools) with folder icons
+- **Desktop environment** - Zoned layout (Mobile, Web, AI Tools, Desktop) with a per-project icon, a featured star and clickable category filters in the right-hand legend
+- **Project preview** - Hovering an icon opens a card with the cover, category, subtitle, stack and the last measurable state, plus a keyboard hint
+- **Command palette** - `Ctrl/Cmd + K` fuzzy search across projects, apps, themes and links, with recent commands and full keyboard navigation
+- **Themes** - Ink, Paper and Contrast, driven by `data-theme` on the root element and persisted across visits
 - **Draggable windows** — Project viewer with tabs (README, Screenshots, Stack, Links)
 - **Profile window** — Avatar, bio, and social links
 - **Safari bookmarks** — Curated project destinations from MDX, real public GitHub metadata, and external website previews with an explicit external-open fallback

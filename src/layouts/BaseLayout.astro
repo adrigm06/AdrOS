@@ -10,7 +10,7 @@ import '@/styles/global.css';
 ---
 
 <!DOCTYPE html>
-<html lang="es" data-theme="dark">
+<html lang="es" data-theme="ink">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,6 +39,18 @@ import '@/styles/global.css';
     <link rel="icon" type="image/webp" href="/AdrOS.webp" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" href="/favicon.ico" />
+
+    <!-- Apply the saved theme before paint to avoid a flash -->
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('adros-theme');
+        if (theme === 'ink' || theme === 'paper' || theme === 'contrast') {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        /* localStorage can be unavailable */
+      }
+    </script>
 
     <!-- Global styles (imported in frontmatter) -->
   </head>

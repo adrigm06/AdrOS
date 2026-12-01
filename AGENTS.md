@@ -49,6 +49,11 @@ El `tsconfig.json` tiene `strict: true`. No uses `any`. Si no conoces el tipo, i
 | Cambiar colores del OS | `src/styles/global.css` (variables `--os-*`) |
 | Modificar la lógica de ventanas | `src/hooks/useWindowManager.ts` |
 | Tocar la barra de tareas | `src/components/os/Taskbar.tsx` |
+| Cambiar el icono de un proyecto | `src/components/os/ProjectIcon.tsx` o el campo `icon` del MDX |
+| Cambiar la tarjeta de hover | `src/components/os/ProjectPeek.tsx` |
+| Ajustar los filtros del escritorio | `src/components/os/ZoneLegend.tsx` + el estado `filter` de `Desktop.tsx` |
+| Añadir un comando a la paleta | `src/components/os/CommandPalette.tsx` + `Desktop.tsx` |
+| Cambiar un tema | `src/data/appearance.ts` + `src/hooks/useAppearance.ts` + las reglas `[data-theme]` de `global.css` |
 | Cambiar una traducción | `src/i18n/es.ts` o `src/i18n/en.ts` |
 | Añadir una animación de boot | `src/components/os/BootScreen.tsx` |
 | Cambiar cómo se ve un proyecto por dentro | `src/components/project/ProjectWindow.tsx` |
@@ -72,6 +77,8 @@ color: "#00d4aa"          # Color acento de esta carpeta/ventana
 
 # CAMPOS OPCIONALES
 hasImages: true           # false si no hay screenshots
+featured: true            # opcional — estrella de destacado y filtro "Destacados"
+icon: "/projects/id/icon.png" # opcional — icono propio; si falta, se usa el arte de ProjectIcon
 githubUrl: "https://github.com/adrigm06/androbox"
 demoUrl: ""               # Vacío si no hay demo
 linkedinUrl: ""           # URL del proyecto en LinkedIn

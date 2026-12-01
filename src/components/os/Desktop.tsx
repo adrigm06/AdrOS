@@ -10,13 +10,18 @@ import MenuBar from './MenuBar';
 import BootScreen from './BootScreen';
 import WindowManager from './WindowManager';
 import FolderIcon from './FolderIcon';
-import ZoneLegend from './ZoneLegend';
+import ZoneLegend, { type CategoryFilter } from './ZoneLegend';
 import BotIcon from './BotIcon';
 import QuickLinks from '@/components/widgets/QuickLinks';
-import { ZONE_COLORS } from '@/data/projects';
+import { ZONE_COLORS, ZONE_LABELS, ZONE_ORDER, type ZoneId } from '@/data/projects';
 import ContextMenu from './ContextMenu';
 import type { ContextMenuItem } from './ContextMenu';
 import WallpaperPicker, { WALLPAPERS } from './WallpaperPicker';
+import { useAppearance } from '@/hooks/useAppearance';
+import CommandPalette from './CommandPalette';
+import type { CommandItem } from '@/lib/command';
+import { THEMES } from '@/data/appearance';
+import { PERSONAL } from '@/data/personal';
 import type { CollectionEntry } from 'astro:content';
 
 type ViewMode = 'icons' | 'list';
@@ -123,7 +128,7 @@ function calcInitialPositions(projects: ProjectEntry[]): Record<string, { x: num
     return positions;
   }
 
-  const zoneOrder = ['android', 'fullstack', 'ai-tools', 'desktop'];
+  const zoneOrder = ZONE_ORDER;
   const zones = zoneOrder.filter((z) => projects.some((p) => p.data.zone === z));
 
   zones.forEach((zone, col) => {
@@ -150,6 +155,8 @@ export default function Desktop({ projects }: DesktopProps) {
     return localStorage.getItem('adros-wallpaper') || 'sequoia-dark';
   });
   const [wallpaperPickerOpen, setWallpaperPickerOpen] = useState(false);
+  const [filter, setFilter] = useState<CategoryFilter>('all');
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const desktopRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -159,6 +166,7 @@ export default function Desktop({ projects }: DesktopProps) {
   } = useWindowManager();
 
   const langState = useLanguageState();
+  const appearance = useAppearance();
   const { t } = useTranslation(langState.lang);
   const reduce = useReducedMotion();
 
@@ -279,9 +287,133 @@ export default function Desktop({ projects }: DesktopProps) {
 
   // Orden estable por zona
   const sortedProjects = [...projects].sort((a, b) => {
-    const order = ['android', 'fullstack', 'ai-tools', 'desktop'];
-    return order.indexOf(a.data.zone) - order.indexOf(b.data.zone);
+    return ZONE_ORDER.indexOf(a.data.zone) - ZONE_ORDER.indexOf(b.data.zone);
   });
+
+  const matchesFilter = (zone: string, featured: boolean) =>
+    filter === 'all' || (filter === 'featured' ? featured : zone === filter);
+
+  const visibleProjects = sortedProjects.filter((p) =>
+    matchesFilter(p.data.zone, p.data.featured),
+  );
+
+  const zoneCounts = ZONE_ORDER.reduce(
+    (counts, zone) => {
+      counts[zone] = projects.filter((p) => p.data.zone === zone).length;
+      return counts;
+    },
+    {} as Record<ZoneId, number>,
+  );
+
+  /* ── Command palette ── */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!paletteOpen) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setPaletteOpen(false);
+    };
+    window.addEventListener('keydown', onEscape, true);
+    return () => window.removeEventListener('keydown', onEscape, true);
+  }, [paletteOpen]);
+
+  const isEs = langState.lang === 'es';
+  const groupLabels = {
+    projects: isEs ? 'Proyectos' : 'Projects',
+    actions: isEs ? 'Acciones' : 'Actions',
+    appearance: isEs ? 'Apariencia' : 'Appearance',
+    links: isEs ? 'Enlaces' : 'Links',
+  };
+
+  const commands: CommandItem[] = [
+    ...sortedProjects.map((project) => ({
+      id: `project-${project.data.id}`,
+      label: `${isEs ? 'Abrir' : 'Open'} ${project.data.title}`,
+      group: groupLabels.projects,
+      hint: `${ZONE_LABELS[project.data.zone][langState.lang]} · ${project.data.date}`,
+      keywords: [project.data.subtitle, project.data.description[langState.lang], ...project.data.stack],
+      run: () => handleOpenProject(project),
+    })),
+    {
+      id: 'terminal',
+      label: isEs ? 'Abrir Terminal' : 'Open Terminal',
+      group: groupLabels.actions,
+      run: () => openWindow('terminal', 'terminal', 'Terminal'),
+    },
+    {
+      id: 'chat',
+      label: isEs ? 'Abrir AdrBOT' : 'Open AdrBOT',
+      group: groupLabels.actions,
+      run: () => openWindow('chat', 'chat', 'AdrBOT'),
+    },
+    {
+      id: 'safari',
+      label: isEs ? 'Abrir Safari' : 'Open Safari',
+      group: groupLabels.actions,
+      run: () => openWindow('safari', 'safari', 'Safari'),
+    },
+    {
+      id: 'cv',
+      label: isEs ? 'Abrir CV' : 'Open CV',
+      group: groupLabels.actions,
+      run: () => openWindow('cv', 'cv', 'CV · Adrian Gomez'),
+    },
+    {
+      id: 'contact',
+      label: isEs ? 'Abrir contacto' : 'Open contact',
+      group: groupLabels.actions,
+      run: () => openWindow('contact', 'contact', isEs ? 'Contáctame' : 'Contact me'),
+    },
+    {
+      id: 'profile',
+      label: isEs ? 'Abrir perfil' : 'Open profile',
+      group: groupLabels.actions,
+      run: () => openWindow('profile', 'profile', isEs ? 'Sobre mí' : 'About me'),
+    },
+    ...THEMES.map((preset) => ({
+      id: `theme-${preset.id}`,
+      label: `${isEs ? 'Tema' : 'Theme'} · ${isEs ? preset.nameEs : preset.name}`,
+      group: groupLabels.appearance,
+      hint: isEs ? preset.noteEs : preset.note,
+      keywords: ['theme', 'tema', preset.id],
+      run: () => appearance.setTheme(preset.id),
+    })),
+    {
+      id: 'wallpaper',
+      label: isEs ? 'Cambiar fondo de pantalla' : 'Change wallpaper',
+      group: groupLabels.appearance,
+      run: () => setWallpaperPickerOpen(true),
+    },
+    {
+      id: 'lang',
+      label: isEs ? 'Switch to English' : 'Cambiar a español',
+      group: groupLabels.appearance,
+      run: () => langState.toggleLang(),
+    },
+    {
+      id: 'github',
+      label: 'GitHub · @adrigm06',
+      group: groupLabels.links,
+      run: () => window.open(PERSONAL.github, '_blank', 'noopener,noreferrer'),
+    },
+    {
+      id: 'linkedin',
+      label: 'LinkedIn · Adrián Gómez',
+      group: groupLabels.links,
+      run: () => window.open('https://www.linkedin.com/in/adrigml/', '_blank', 'noopener,noreferrer'),
+    },
+  ];
 
   const openProjectIds = windows
     .filter((w) => w.type === 'project' && w.isOpen && !w.isMinimized)
@@ -365,7 +497,7 @@ export default function Desktop({ projects }: DesktopProps) {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
         >
-          {sortedProjects.map((project) => {
+          {visibleProjects.map((project) => {
             const zone = project.data.zone as keyof typeof ZONE_COLORS;
             const zoneColor = ZONE_COLORS[zone];
             const pos = iconPositions[project.data.id];
@@ -375,6 +507,8 @@ export default function Desktop({ projects }: DesktopProps) {
                 key={project.data.id}
                 project={project}
                 zoneColor={zoneColor}
+                zoneLabel={ZONE_LABELS[zone][langState.lang]}
+                lang={langState.lang}
                 isOpen={openProjectIds.includes(project.data.id)}
                 onOpen={() => handleOpenProject(project)}
                 position={pos}
@@ -415,8 +549,15 @@ export default function Desktop({ projects }: DesktopProps) {
           </div>
         </motion.div>
 
-        {/* ── Zone Legend (visible solo al arrastrar) ── */}
-        <ZoneLegend lang={langState.lang} />
+        {/* ── Zone filters ── */}
+        <ZoneLegend
+          lang={langState.lang}
+          active={filter}
+          onChange={setFilter}
+          total={projects.length}
+          featuredCount={projects.filter((p) => p.data.featured).length}
+          zoneCounts={zoneCounts}
+        />
 
         {/* ── Windows layer ── */}
         <WindowManager
@@ -491,6 +632,15 @@ export default function Desktop({ projects }: DesktopProps) {
           currentId={wallpaperId}
           onSelect={handleWallpaperSelect}
           onClose={() => setWallpaperPickerOpen(false)}
+          lang={langState.lang}
+          theme={appearance.theme}
+          onThemeChange={appearance.setTheme}
+        />
+
+        <CommandPalette
+          isOpen={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          commands={commands}
           lang={langState.lang}
         />
 
