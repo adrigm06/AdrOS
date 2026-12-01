@@ -13,6 +13,7 @@ const projectSchema = z.object({
   hasImages: z.boolean(),
   featured: z.boolean().default(false),
   icon: z.string().optional(),
+  iconBg: z.string().optional(),
   githubUrl: z.string(),
   demoUrl: z.string(),
   linkedinUrl: z.string(),

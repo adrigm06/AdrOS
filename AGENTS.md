@@ -79,6 +79,7 @@ color: "#00d4aa"          # Color acento de esta carpeta/ventana
 hasImages: true           # false si no hay screenshots
 featured: true            # opcional — estrella de destacado y filtro "Destacados"
 icon: "/projects/id/icon.png" # opcional — icono propio; si falta, se usa el arte de ProjectIcon
+iconBg: "#f4efe4"         # opcional — fondo del icono cuando tiene transparencia; si falta se calcula del propio icono
 githubUrl: "https://github.com/adrigm06/androbox"
 demoUrl: ""               # Vacío si no hay demo
 linkedinUrl: ""           # URL del proyecto en LinkedIn

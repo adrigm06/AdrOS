@@ -156,6 +156,7 @@ export default function Desktop({ projects }: DesktopProps) {
   });
   const [wallpaperPickerOpen, setWallpaperPickerOpen] = useState(false);
   const [filter, setFilter] = useState<CategoryFilter>('all');
+  const [filterPositions, setFilterPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
   const desktopRef = useRef<HTMLDivElement>(null);
 
@@ -304,6 +305,31 @@ export default function Desktop({ projects }: DesktopProps) {
     },
     {} as Record<ZoneId, number>,
   );
+
+  /* ── Filtered view: a compact row-major grid from the top-left ── */
+  useEffect(() => {
+    if (filter === 'all') {
+      setFilterPositions({});
+      return;
+    }
+
+    const visible = projects
+      .filter((project) =>
+        filter === 'featured' ? project.data.featured : project.data.zone === filter,
+      )
+      .sort((a, b) => ZONE_ORDER.indexOf(a.data.zone) - ZONE_ORDER.indexOf(b.data.zone));
+    const width = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const columns = Math.max(4, Math.min(6, Math.floor((width - GRID_OFFSET_X * 2) / GRID_X)));
+
+    const next: Record<string, { x: number; y: number }> = {};
+    visible.forEach((project, index) => {
+      next[project.data.id] = {
+        x: GRID_OFFSET_X + (index % columns) * GRID_X,
+        y: GRID_OFFSET_Y + Math.floor(index / columns) * GRID_Y,
+      };
+    });
+    setFilterPositions(next);
+  }, [filter, projects]);
 
   /* ── Command palette ── */
   useEffect(() => {
@@ -500,7 +526,10 @@ export default function Desktop({ projects }: DesktopProps) {
           {visibleProjects.map((project) => {
             const zone = project.data.zone as keyof typeof ZONE_COLORS;
             const zoneColor = ZONE_COLORS[zone];
-            const pos = iconPositions[project.data.id];
+            const isFiltered = filter !== 'all';
+            const pos = isFiltered
+              ? (filterPositions[project.data.id] ?? iconPositions[project.data.id])
+              : iconPositions[project.data.id];
 
             return (
               <FolderIcon
@@ -512,9 +541,9 @@ export default function Desktop({ projects }: DesktopProps) {
                 isOpen={openProjectIds.includes(project.data.id)}
                 onOpen={() => handleOpenProject(project)}
                 position={pos}
-                onDragStateChange={(d) => handleDragState(project.data.id, d)}
-                onDragMove={(p) => handleIconDragMove(project.data.id, p)}
-                onDragEnd={(p) => handleIconDragEnd(project.data.id, p)}
+                onDragStateChange={isFiltered ? undefined : (d) => handleDragState(project.data.id, d)}
+                onDragMove={isFiltered ? undefined : (p) => handleIconDragMove(project.data.id, p)}
+                onDragEnd={isFiltered ? undefined : (p) => handleIconDragEnd(project.data.id, p)}
               />
             );
           })}

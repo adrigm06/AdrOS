@@ -288,7 +288,7 @@ export default function FolderIcon({
         style={{
           width: 92,
           minHeight: 88,
-          cursor: position ? 'grab' : 'pointer',
+          cursor: position && onDragEnd ? 'grab' : 'pointer',
           transform: `scale(${iconScale})`,
           transition: 'transform 0.18s var(--ease-out)',
         }}

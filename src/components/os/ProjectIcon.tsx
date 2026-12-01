@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CollectionEntry } from 'astro:content';
 
 type Project = CollectionEntry<'projects'>;
@@ -9,6 +9,68 @@ interface ProjectIconProps {
 }
 
 const TILE_SHADOW = 'inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 18px rgba(0,0,0,0.28)';
+const NEUTRAL_BACKGROUND = 'var(--os-surface-2)';
+
+function rgbToHsl(r: number, g: number, b: number) {
+  const red = r / 255;
+  const green = g / 255;
+  const blue = b / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const lightness = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0 };
+  const delta = max - min;
+  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  let hue: number;
+  if (max === red) hue = (green - blue) / delta + (green < blue ? 6 : 0);
+  else if (max === green) hue = (blue - red) / delta + 2;
+  else hue = (red - green) / delta + 4;
+  return { h: Math.round(hue * 60), s: Math.round(saturation * 100) };
+}
+
+/**
+ * Reads the icon and returns a background that keeps it readable:
+ * icons that cover the tile need nothing, transparent ones get a tint of
+ * their own hue, flipped light or dark depending on how bright they are.
+ */
+function tintFromImage(image: HTMLImageElement): string | null {
+  if (!image.naturalWidth) return null;
+
+  const side = 48;
+  const canvas = document.createElement('canvas');
+  canvas.width = side;
+  canvas.height = side;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return null;
+
+  context.drawImage(image, 0, 0, side, side);
+  const { data } = context.getImageData(0, 0, side, side);
+
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let visible = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 160) continue;
+    r += data[i];
+    g += data[i + 1];
+    b += data[i + 2];
+    visible += 1;
+  }
+
+  const coverage = visible / (side * side);
+  if (!visible || coverage > 0.88) return null;
+
+  r /= visible;
+  g /= visible;
+  b /= visible;
+
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const { h, s } = rgbToHsl(r, g, b);
+  const saturation = Math.round(Math.max(30, Math.min(46, s)));
+
+  return luminance > 132 ? `hsl(${h} ${saturation}% 16%)` : `hsl(${h} ${saturation}% 90%)`;
+}
 
 /**
  * Per-project icon. Resolution order:
@@ -17,10 +79,21 @@ const TILE_SHADOW = 'inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 18px rgba(0,0,0
  *   3. The folder bitmap the desktop used before, so unknown ids never break.
  */
 export default function ProjectIcon({ project, size = 56 }: ProjectIconProps) {
-  const { id, icon, title } = project.data;
+  const { id, icon, iconBg, title } = project.data;
   const radius = Math.round(size * 0.22);
+  const [tint, setTint] = useState<string | null>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    if (!icon || iconBg) return;
+    const image = imageRef.current;
+    if (!image) return;
+    if (image.complete && image.naturalWidth > 0) setTint(tintFromImage(image));
+  }, [icon, iconBg]);
 
   if (icon) {
+    const background = iconBg ?? tint ?? NEUTRAL_BACKGROUND;
+
     return (
       <div
         aria-hidden="true"
@@ -30,17 +103,23 @@ export default function ProjectIcon({ project, size = 56 }: ProjectIconProps) {
           flexShrink: 0,
           overflow: 'hidden',
           borderRadius: radius,
+          background,
           border: '1px solid var(--os-border-light)',
           boxShadow: TILE_SHADOW,
+          transition: 'background 0.2s var(--ease-out)',
         }}
       >
         <img
+          ref={imageRef}
           src={icon}
           alt=""
           loading="lazy"
           width={size}
           height={size}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          onLoad={(event) => {
+            if (!iconBg) setTint(tintFromImage(event.currentTarget));
+          }}
+          style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
         />
       </div>
     );
